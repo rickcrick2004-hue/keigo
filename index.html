@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>敬語マスター フラッシュカード</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        maru: ['"Zen Maru Gothic"', 'sans-serif'],
+                    },
+                    colors: {
+                        sonkei: '#f39c12',  /* Orange */
+                        kenjou: '#3498db',  /* Blue */
+                        teinei: '#27ae60',  /* Green */
+                        school: '#2c3e50',  /* Navy */
+                        danger: '#e74c3c',  /* Red for mistakes */
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f0f4f8;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        .card-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 600px;
+            height: 400px;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-radius: 24px;
+        }
+
+        .card-container.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: white;
+            border: 4px solid #fff;
+            padding: 2rem;
+        }
+
+        .card-front {
+            z-index: 2;
+            color: #2c3e50;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #f8fafc;
+        }
+
+        .btn-push:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.1);
+        }
+
+        .progress-bar-bg {
+            background-color: #e2e8f0;
+            border-radius: 9999px;
+            height: 8px;
+            width: 100%;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            background-color: #27ae60;
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        /* Type Badges */
+        .type-badge {
+            font-size: 1.25rem;
+            padding: 0.5rem 1.5rem;
+            border-radius: 9999px;
+            color: white;
+            margin-bottom: 1rem;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .bg-sonkei { background-color: #f39c12; }
+        .bg-kenjou { background-color: #3498db; }
+        .bg-teinei { background-color: #27ae60; }
+        .bg-basic { background-color: #2c3e50; }
+
+        /* Mode Buttons */
+        .mode-btn {
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+            font-weight: bold;
+        }
+        .mode-btn.active {
+            background-color: #2c3e50;
+            color: white;
+            border-color: #2c3e50;
+        }
+        .mode-btn.inactive {
+            background-color: white;
+            color: #64748b;
+            border-color: #e2e8f0;
+        }
+        .mode-btn.inactive:hover {
+            border-color: #cbd5e1;
+            background-color: #f1f5f9;
+        }
+        
+        /* Sentence Styles */
+        .wrong-sentence {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+            background-color: #fef2f2;
+            padding: 1rem;
+            border-radius: 12px;
+            border: 2px dashed #fca5a5;
+            width: 100%;
+        }
+        .correct-sentence {
+            font-size: 1.75rem;
+            font-weight: bold;
+            color: #2c3e50;
+            width: 100%;
+        }
+        .correction-highlight {
+            color: #e74c3c;
+            text-decoration: line-through;
+            margin-right: 0.5rem;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4 text-slate-700">
+
+    <!-- Header -->
+    <header class="text-center mb-6">
+        <h1 class="text-2xl md:text-3xl font-bold font-maru text-school mb-2">
+            <i class="fa-solid fa-graduation-cap mr-2"></i>敬語特訓ドリル
+        </h1>
+    </header>
+
+    <!-- Mode Selectors -->
+    <div class="w-full max-w-[600px] mb-6 grid grid-cols-2 md:grid-cols-4 gap-2">
+        <button onclick="setMode('basic')" id="btn-basic" class="mode-btn active">基本ドリル</button>
+        <button onclick="setMode('practice1')" id="btn-practice1" class="mode-btn inactive">①誤用訂正</button>
+        <button onclick="setMode('practice2')" id="btn-practice2" class="mode-btn inactive">②二重敬語</button>
+        <button onclick="setMode('practice3')" id="btn-practice3" class="mode-btn inactive">③バイト敬語</button>
+    </div>
+
+    <!-- Main App Area -->
+    <div id="app" class="w-full max-w-2xl flex flex-col items-center">
+        
+        <!-- Status Bar -->
+        <div class="w-full max-w-[600px] mb-4 flex justify-between items-end px-2">
+            <div class="text-sm font-bold bg-white px-3 py-1 rounded-full shadow-sm text-slate-500">
+                <i class="fa-solid fa-layer-group mr-2"></i>
+                <span id="shuffle-status">順番通り</span>
+            </div>
+            <div>
+                <span class="font-bold text-school text-xl" id="current-index">1</span>
+                <span class="text-slate-400 text-sm">/ <span id="total-count">18</span></span>
+            </div>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="w-full max-w-[600px] mb-8 progress-bar-bg">
+            <div id="progress-fill" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+
+        <!-- The Card -->
+        <div class="card-container" id="card" onclick="flipCard()">
+            <div class="card-inner">
+                
+                <!-- FRONT -->
+                <div class="card-face card-front border-4 border-slate-100" id="front-content">
+                    <!-- Content injected via JS -->
+                </div>
+
+                <!-- BACK -->
+                <div class="card-face card-back border-4 border-slate-100" id="back-content">
+                    <!-- Content injected via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex flex-col w-full max-w-[600px] mt-8 gap-4">
+            <!-- Navigation -->
+            <div class="flex gap-4 w-full">
+                <button onclick="prevCard()" class="btn-push flex-1 bg-white border-2 border-slate-200 text-slate-600 font-bold py-4 rounded-xl shadow-sm hover:bg-slate-50 transition active:scale-95">
+                    <i class="fa-solid fa-arrow-left mr-2"></i>戻る
+                </button>
+                <button onclick="nextCard()" class="btn-push flex-1 bg-school text-white font-bold py-4 rounded-xl shadow-lg hover:bg-slate-700 transition active:scale-95">
+                    次へ<i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+
+            <!-- Shuffle Control -->
+            <div class="flex gap-4 w-full border-t border-slate-200 pt-6 mt-2">
+                <button onclick="toggleShuffle()" class="btn-push w-full py-3 rounded-lg text-sm font-bold bg-orange-100 text-orange-600 hover:bg-orange-200 transition">
+                    <i class="fa-solid fa-shuffle mr-2"></i><span id="shuffle-btn-text">シャッフルする</span>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA SETS ---
+
+        // 1. Basic Drill (Original)
+        const basicData = [
+            { word: "言う", sonkei: "おっしゃる", kenjou: "申す", teinei: "言います" },
+            { word: "食べる", sonkei: "召し上がる", kenjou: "いただく", teinei: "食べます" },
+            { word: "見る", sonkei: "ご覧になる", kenjou: "拝見する", teinei: "見ます" },
+            { word: "行く", sonkei: "いらっしゃる", kenjou: "参る", teinei: "行きます" },
+            { word: "来る", sonkei: "いらっしゃる", kenjou: "参る", teinei: "来ます" },
+            { word: "いる", sonkei: "いらっしゃる", kenjou: "おる", teinei: "います" }
+        ];
+
+        // 2. Practice 1: Wrong Usage (Sonkei <-> Kenjou mismatch)
+        const practice1Data = [
+            // 言う
+            { q: "校長先生が申されました。", correct: "校長先生がおっしゃいました。", reason: "「申す」は謙譲語です。<br>相手には「おっしゃる」を使います。" },
+            { q: "私が皆様におっしゃいます。", correct: "私が皆様に申します（申し上げます）。", reason: "自分の動作に尊敬語は使いません。<br>「申す」を使います。" },
+            // 食べる
+            { q: "校長先生が給食をいただきました。", correct: "校長先生が給食を召し上がりました。", reason: "「いただく」は謙譲語です。<br>相手には「召し上がる」を使います。" },
+            { q: "私がランチを召し上がりました。", correct: "私がランチをいただきました。", reason: "自分の動作に尊敬語は使いません。<br>「いただく」を使います。" },
+            // 見る
+            { q: "校長先生が拝見しました。", correct: "校長先生がご覧になりました。", reason: "「拝見する」は謙譲語です。<br>相手には「ご覧になる」を使います。" },
+            { q: "私が資料をご覧になりました。", correct: "私が資料を拝見しました。", reason: "自分の動作に尊敬語は使いません。<br>「拝見する」を使います。" },
+            // 行く
+            { q: "校長先生が東京へ参られました。", correct: "校長先生が東京へいらっしゃいました。", reason: "「参る」は謙譲語です。<br>相手には「いらっしゃる」を使います。" },
+            { q: "私が職員室へいらっしゃいました。", correct: "私が職員室へ参りました。", reason: "自分の動作に尊敬語は使いません。<br>「参る」を使います。" },
+            // 来る
+            { q: "お客様が参られました。", correct: "お客様がいらっしゃいました（お見えになりました）。", reason: "「参る」は謙譲語です。<br>相手には「いらっしゃる」を使います。" },
+            { q: "私がこちらにいらっしゃいました。", correct: "私がこちらに参りました。", reason: "自分の動作に尊敬語は使いません。<br>「参る」を使います。" },
+            // いる
+            { q: "校長先生はあちらにおります。", correct: "校長先生はあちらにいらっしゃいます。", reason: "「おる」は謙譲語です。<br>相手には「いらっしゃる」を使います。" },
+            { q: "私が教室にいらっしゃいます。", correct: "私が教室におります。", reason: "自分の動作に尊敬語は使いません。<br>「おる」を使います。" },
+        ];
+
+        // 3. Practice 2: Double Keigo Correction
+        const practice2Data = [
+            { q: "社長様がお見えです。", correct: "社長がお見えです。", reason: "役職名に敬称（様）をつけるのは<br>二重敬語の一種とみなされます。" },
+            { q: "先生がおっしゃられました。", correct: "先生がおっしゃいました。", reason: "「おっしゃる（尊敬）」＋「れる（尊敬）」<br>で二重敬語になります。" },
+            { q: "給食を召し上がられましたか？", correct: "給食を召し上がりましたか？", reason: "「召し上がる（尊敬）」＋「れる（尊敬）」<br>で二重敬語になります。" },
+            { q: "資料をご覧になられましたか？", correct: "資料をご覧になりましたか？", reason: "「ご覧になる（尊敬）」＋「れる（尊敬）」<br>で二重敬語になります。" },
+            { q: "お客様がお帰りになられました。", correct: "お客様がお帰りになりました。", reason: "「お帰りになる（尊敬）」＋「れる（尊敬）」<br>で二重敬語になります。" },
+            { q: "本をお読みになられましたか？", correct: "本をお読みになりましたか？", reason: "「お読みになる（尊敬）」＋「れる（尊敬）」<br>で二重敬語になります。" },
+            { q: "ご乗車になられません。", correct: "ご乗車になれません。", reason: "「ご乗車になる（尊敬）」＋「れる（尊敬）」<br>で二重敬語になります。" },
+            { q: "先生が来られました。", correct: "先生がいらっしゃいました／お見えになりました。", reason: "「来られる」より「いらっしゃる」の方が<br>適切な尊敬語です（これは敬度不足）。" }, /* Adjusted slightly for clarity */
+            { q: "お手紙を拝見させていただきました。", correct: "お手紙を拝見しました。", reason: "「拝見する（謙譲）」だけで十分です。<br>過剰な敬語表現です。" },
+            { q: "どうぞ、いただいてください。", correct: "どうぞ、召し上がってください。", reason: "「いただく」は謙譲語なので、<br>相手に勧める時には使いません。" },
+        ];
+
+        // 4. Practice 3: Byte Keigo Correction
+        const practice3Data = [
+            { q: "こちら、パスタになります。", correct: "こちら、パスタでございます。", reason: "「なる」は変化を表す言葉です。<br>変化しないものには使いません。" },
+            { q: "お会計、1000円からお預かりします。", correct: "1000円をお預かりします。", reason: "「から」は場所や起点を表します。<br>お金を預かる時は使いません。" },
+            { q: "レシートのお返しです。", correct: "レシートでございます／お渡しします。", reason: "レシートは「返す」ものではなく<br>「渡す」ものです。" },
+            { q: "よろしかったでしょうか？", correct: "よろしいでしょうか？", reason: "現在のことについて確認するのに、<br>過去形は使いません。" },
+            { q: "お次のお客様！", correct: "次のお客様！／お待ちのお客様！", reason: "「次」に「お」をつける必要はありません。<br>「お待ちのお客様」がより丁寧です。" },
+            { q: "メニューのほう、お下げします。", correct: "メニューをお下げします。", reason: "「〜のほう」は方角や比較に使います。<br>物を指す時は不要です。" },
+            { q: "なるほどですね。", correct: "おっしゃる通りです／左様でございます。", reason: "「なるほど」は目上の人には使いません。<br>同意を示す正しい敬語を使いましょう。" },
+            { q: "了解しました。", correct: "かしこまりました／承知いたしました。", reason: "「了解」は同僚や目下に使います。<br>目上には「承知・かしこまり」を使います。" },
+            { q: "ご苦労様です。", correct: "お疲れ様です。", reason: "「ご苦労様」は目上が目下に使う言葉です。<br>目上には「お疲れ様」を使います。" },
+            { q: "とんでもございません。", correct: "とんでもないことです／とんでもないです。", reason: "「とんでもない」で一つの言葉なので、<br>途中で切るのは本来誤りです。" },
+        ];
+
+
+        // --- STATE & UTILS ---
+        
+        let currentMode = 'basic';
+        let originalDeck = []; // The source of truth for the current mode
+        let currentDeck = [];   // The actual playing deck (can be shuffled)
+        let currentIndex = 0;
+        let isFlipped = false;
+        let isShuffled = false;
+
+        function initBasicDeck() {
+            let deck = [];
+            basicData.forEach(v => {
+                deck.push({ type: 'basic', verb: v.word, badge: "尊敬語", answer: v.sonkei, style: "bg-sonkei" });
+                deck.push({ type: 'basic', verb: v.word, badge: "謙譲語", answer: v.kenjou, style: "bg-kenjou" });
+                deck.push({ type: 'basic', verb: v.word, badge: "丁寧語", answer: v.teinei, style: "bg-teinei" });
+            });
+            return deck;
+        }
+
+        function initPracticeDeck(data, typeLabel) {
+            return data.map(item => ({
+                type: 'sentence', // indicates sentence layout
+                question: item.q,
+                correct: item.correct,
+                reason: item.reason,
+                badge: typeLabel
+            }));
+        }
+
+        // --- APP LOGIC ---
+
+        function setMode(mode) {
+            currentMode = mode;
+            isShuffled = false;
+            document.getElementById('shuffle-btn-text').textContent = "シャッフルする";
+            document.getElementById('shuffle-status').textContent = "順番通り";
+
+            // Update Buttons
+            ['basic', 'practice1', 'practice2', 'practice3'].forEach(m => {
+                const btn = document.getElementById(`btn-${m}`);
+                if (m === mode) {
+                    btn.classList.remove('inactive');
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('inactive');
+                }
+            });
+
+            // Generate Deck
+            if (mode === 'basic') {
+                originalDeck = initBasicDeck();
+            } else if (mode === 'practice1') {
+                originalDeck = initPracticeDeck(practice1Data, "誤用訂正");
+            } else if (mode === 'practice2') {
+                originalDeck = initPracticeDeck(practice2Data, "二重敬語");
+            } else if (mode === 'practice3') {
+                originalDeck = initPracticeDeck(practice3Data, "バイト敬語");
+            }
+
+            currentDeck = [...originalDeck];
+            currentIndex = 0;
+            resetAndRender();
+        }
+
+        function toggleShuffle() {
+            isShuffled = !isShuffled;
+            if (isShuffled) {
+                // Shuffle logic
+                let tempDeck = [...originalDeck];
+                for (let i = tempDeck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [tempDeck[i], tempDeck[j]] = [tempDeck[j], tempDeck[i]];
+                }
+                currentDeck = tempDeck;
+                document.getElementById('shuffle-btn-text').textContent = "順番通りに戻す";
+                document.getElementById('shuffle-status').textContent = "シャッフル";
+            } else {
+                currentDeck = [...originalDeck];
+                document.getElementById('shuffle-btn-text').textContent = "シャッフルする";
+                document.getElementById('shuffle-status').textContent = "順番通り";
+            }
+            currentIndex = 0;
+            resetAndRender();
+        }
+
+        function renderCard() {
+            const card = currentDeck[currentIndex];
+            const frontEl = document.getElementById('front-content');
+            const backEl = document.getElementById('back-content');
+
+            // --- RENDER FRONT ---
+            frontEl.innerHTML = '';
+            
+            // Common Top Label
+            const topLabel = document.createElement('div');
+            topLabel.className = 'absolute top-6 left-6 text-slate-400 font-bold text-sm';
+            topLabel.innerHTML = '<i class="fa-regular fa-circle-question mr-2"></i>QUESTION';
+            frontEl.appendChild(topLabel);
+
+            if (card.type === 'basic') {
+                // Basic Mode Layout
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-col items-center';
+                wrapper.innerHTML = `
+                    <h2 class="text-6xl font-bold font-maru mb-6">${card.verb}</h2>
+                    <div class="text-2xl text-slate-400 mb-2">の</div>
+                    <div class="type-badge ${card.style}">${card.badge}</div>
+                `;
+                frontEl.appendChild(wrapper);
+            } else {
+                // Sentence Mode Layout
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-col items-center w-full';
+                wrapper.innerHTML = `
+                    <div class="type-badge bg-basic text-sm mb-6">${card.badge}</div>
+                    <div class="text-slate-500 mb-2 font-bold text-sm">間違っている部分を直そう</div>
+                    <div class="wrong-sentence"><i class="fa-solid fa-xmark text-red-500 mr-2"></i>${card.question}</div>
+                `;
+                frontEl.appendChild(wrapper);
+            }
+
+            const tapHint = document.createElement('p');
+            tapHint.className = 'absolute bottom-6 text-slate-400 text-sm';
+            tapHint.textContent = 'タップして答えを見る';
+            frontEl.appendChild(tapHint);
+
+
+            // --- RENDER BACK ---
+            backEl.innerHTML = '';
+            const ansLabel = document.createElement('div');
+            ansLabel.className = 'absolute top-6 right-6 text-xs font-bold text-white bg-school px-3 py-1 rounded-full';
+            ansLabel.textContent = 'ANSWER';
+            backEl.appendChild(ansLabel);
+
+            if (card.type === 'basic') {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-col items-center justify-center h-full w-full';
+                wrapper.innerHTML = `
+                    <h2 class="text-5xl font-bold font-maru text-school mb-4 px-4 leading-tight">${card.answer}</h2>
+                    <div class="text-slate-500 mt-4 text-lg">
+                        (<span class="font-bold">${card.verb}</span>の<span>${card.badge}</span>)
+                    </div>
+                `;
+                backEl.appendChild(wrapper);
+            } else {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-col items-start justify-center h-full w-full text-left';
+                wrapper.innerHTML = `
+                    <div class="text-xs font-bold text-green-600 mb-2"><i class="fa-regular fa-circle-check mr-1"></i>正解</div>
+                    <div class="correct-sentence mb-6">${card.correct}</div>
+                    
+                    <div class="w-full border-t border-slate-200 pt-4">
+                        <div class="text-xs font-bold text-slate-400 mb-1">解説</div>
+                        <div class="text-slate-600 leading-relaxed">${card.reason}</div>
+                    </div>
+                `;
+                backEl.appendChild(wrapper);
+            }
+
+
+            // --- UPDATE UI STATUS ---
+            document.getElementById('current-index').textContent = currentIndex + 1;
+            document.getElementById('total-count').textContent = currentDeck.length;
+            const percentage = ((currentIndex + 1) / currentDeck.length) * 100;
+            document.getElementById('progress-fill').style.width = `${percentage}%`;
+
+            if (isFlipped) {
+                document.getElementById('card').classList.remove('flipped');
+                isFlipped = false;
+            }
+        }
+
+        // --- NAVIGATION & EVENT HANDLERS ---
+        
+        function flipCard() {
+            document.getElementById('card').classList.toggle('flipped');
+            isFlipped = !isFlipped;
+        }
+
+        function nextCard() {
+            if (currentIndex < currentDeck.length - 1) {
+                currentIndex++;
+            } else {
+                currentIndex = 0;
+            }
+            resetAndRender();
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+            } else {
+                currentIndex = currentDeck.length - 1;
+            }
+            resetAndRender();
+        }
+
+        function resetAndRender() {
+            if (isFlipped) {
+                document.getElementById('card').classList.remove('flipped');
+                isFlipped = false;
+                setTimeout(renderCard, 300);
+            } else {
+                renderCard();
+            }
+        }
+
+        // Keyboard Navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                flipCard();
+            } else if (e.code === 'ArrowRight') {
+                nextCard();
+            } else if (e.code === 'ArrowLeft') {
+                prevCard();
+            }
+        });
+
+        // Initialize
+        setMode('basic');
+
+    </script>
+</body>
+</html>
